@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <!-- iPhone/Safari için mobil uyumluluk ve çentik (safe-area) desteği -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="Pazar Listesi">
+    <title>Pazar Listesi</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* Genel Stil ve iOS Dokunma Optimizasyonları */
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f4f6f8;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior-y: none;
+        }
+
+        /* iOS Safari'de yatay kaydırma çubuğunu gizleme (hızlı ekle etiketleri için) */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* iOS otomatik yakınlaştırmayı (auto-zoom) önlemek için input 16px */
+        input[type="text"] {
+            font-size: 16px;
+        }
+
+        /* Alınan öğe animasyon ve çizgi geçişi */
+        .item-text {
+            transition: color 0.2s ease, opacity 0.2s ease;
+        }
+        .item-completed .item-text {
+            text-decoration: line-through;
+            color: #9ca3af;
+        }
+        
+        /* Özel Checkbox animasyonu */
+        .checkbox-circle {
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.1s ease;
+        }
+        .checkbox-circle:active {
+            transform: scale(0.9);
+        }
+
+        /* Safe area padding for iPhone Home Indicator */
+        .pb-safe {
+            padding-bottom: max(1rem, env(safe-area-inset-bottom));
+        }
+        .pt-safe {
+            padding-top: max(1rem, env(safe-area-inset-top));
+        }
+    </style>
+</head>
+<body class="text-gray-800 antialiased selection:bg-emerald-100">
+
+    <!-- Ana Uygulama Konteyneri -->
+    <div class="max-w-2xl mx-auto min-h-screen flex flex-col bg-gray-50 shadow-sm relative">
+        
+        <!-- Üst Başlık ve Ekleme Alanı (Sticky) -->
+        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-gray-200 px-3 sm:px-4 pt-safe pb-3 shadow-sm">
+            <div class="flex items-center justify-between mb-3 pt-1">
+                <div class="flex items-center gap-2">
+                    <span class="text-2xl" role="img" aria-label="Pazar Sepeti">🛒</span>
+                    <h1 class="text-xl font-bold tracking-tight text-gray-900">Pazar Listesi</h1>
+                </div>
+                <!-- Sayaç -->
+                <span id="counterBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    0 / 0 alındı
+                </span>
+            </div>
+
+            <!-- Ürün Ekleme Formu -->
+            <form id="addItemForm" class="flex gap-2">
+                <input 
+                    type="text" 
+                    id="itemInput" 
+                    placeholder="Ne alınacak? (Örn: 2 kg elma)" 
+                    autocomplete="off"
+                    class="flex-1 min-w-0 bg-gray-100 text-gray-900 placeholder-gray-400 border border-transparent focus:border-emerald-500 focus:bg-white rounded-xl px-3.5 sm:px-4 py-3 outline-none transition-all shadow-inner"
+                >
+                <button 
+                    type="submit" 
+                    class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-semibold px-4 sm:px-5 py-3 rounded-xl transition-all shadow-sm flex items-center justify-center shrink-0"
+                    aria-label="Listeye Ekle"
+                >
+                    <span>Ekle</span>
+                </button>
+            </form>
+        </header>
+
+        <!-- Liste Alanı: Yan Yana İki Panel (Mobil dahil %62 / %38, Tablet/Masaüstü %65 / %35) -->
+        <main class="flex-1 px-2.5 sm:px-4 py-3 pb-28 overflow-x-hidden">
+            <div class="grid grid-cols-[62fr_38fr] sm:grid-cols-[65fr_35fr] gap-2 sm:gap-3 items-start">
+                
+                <!-- Sol Panel: Alınacaklar (Aktif Liste) -->
+                <section class="min-w-0">
+                    <div class="flex items-center justify-between mb-2 px-1">
+                        <h2 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-500">Alınacaklar</h2>
+                        <span id="activeCountBadge" class="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-700">0</span>
+                    </div>
+
+                    <!-- Aktif Ürünler Listesi -->
+                    <ul id="shoppingList" class="space-y-2">
+                        <!-- JS ile doldurulacak -->
+                    </ul>
+
+                    <!-- Boş Aktif Liste Durumu -->
+                    <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-8 px-2 bg-white rounded-2xl border border-dashed border-gray-200">
+                        <div class="w-10 h-10 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mb-2 text-xl">
+                            🧺
+                        </div>
+                        <p class="text-xs sm:text-sm font-semibold text-gray-700 mb-0.5">Liste boş</p>
+                        <p class="text-[11px] text-gray-400 leading-snug">
+                            Yukarıdan ürün ekleyebilirsin.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Sağ Panel: Alınanlar (Kompakt Özet) -->
+                <aside class="min-w-0 bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-2 sm:p-3 sticky top-[116px]">
+                    <div class="flex items-center justify-between mb-2 px-0.5">
+                        <h2 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-800 truncate">Alınanlar</h2>
+                        <span id="completedCountBadge" class="text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 shrink-0">0</span>
+                    </div>
+
+                    <!-- Alınan Ürünler Listesi -->
+                    <ul id="completedList" class="space-y-1.5">
+                        <!-- JS ile doldurulacak -->
+                    </ul>
+
+                    <!-- Boş Alınanlar Durumu -->
+                    <div id="emptyCompletedState" class="text-center py-6 px-1">
+                        <p class="text-[11px] text-emerald-700/70 leading-snug">
+                            Henüz alınan ürün yok.
+                        </p>
+                    </div>
+                </aside>
+
+            </div>
+        </main>
+
+        <!-- Alt Yönetim Çubuğu (Sticky Footer) -->
+        <footer class="fixed bottom-0 left-0 right-0 z-20 max-w-2xl mx-auto bg-white/95 backdrop-blur-md border-t border-gray-200 px-3 sm:px-4 pt-3 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.03)]">
+            <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
+                <button
+                    id="clearCompletedBtn"
+                    type="button"
+                    class="py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
+                >
+                    Alınanları Sil
+                </button>
+                <button
+                    id="resetListBtn"
+                    type="button"
+                    class="py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
+                >
+                    Listeyi Sıfırla
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- Özel Onay Penceresi (Modal) - alert/confirm yerine -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl border border-gray-100 transform transition-all">
+            <h3 class="text-lg font-bold text-gray-900 mb-2">Listeyi Sıfırla</h3>
+            <p class="text-sm text-gray-600 mb-5 leading-relaxed">
+                Listedeki tüm ürünleri silmek istediğine emin misin? Bu işlem geri alınamaz.
+            </p>
+            <div class="flex gap-2.5">
+                <button 
+                    id="cancelResetBtn" 
+                    type="button"
+                    class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-95 transition-all"
+                >
+                    Vazgeç
+                </button>
+                <button 
+                    id="confirmResetBtn" 
+                    type="button"
+                    class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold bg-red-600 text-white hover:bg-red-700 active:scale-95 transition-all shadow-sm"
+                >
+                    Evet, Sil
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Pazar Listesi Uygulaması
+         * Veriler tarayıcının localStorage alanında saklanır.
+         */
+        const STORAGE_KEY = 'pazar_listesi_items_v1';
+
+        // Uygulama ilk kez açıldığında gösterilecek örnek başlangıç listesi
+        const DEFAULT_ITEMS = [
+            { id: '1', text: 'Domates', completed: false },
+            { id: '2', text: 'Patates', completed: false },
+            { id: '3', text: 'Soğan', completed: false },
+            { id: '4', text: 'Süt', completed: false },
+            { id: '5', text: 'Yumurta', completed: false }
+        ];
+
+        // DOM Elemanları
+        const addItemForm = document.getElementById('addItemForm');
+        const itemInput = document.getElementById('itemInput');
+        const shoppingListEl = document.getElementById('shoppingList');
+        const completedListEl = document.getElementById('completedList');
+        const emptyStateEl = document.getElementById('emptyState');
+        const emptyCompletedStateEl = document.getElementById('emptyCompletedState');
+        const counterBadge = document.getElementById('counterBadge');
+        const activeCountBadge = document.getElementById('activeCountBadge');
+        const completedCountBadge = document.getElementById('completedCountBadge');
+        const clearCompletedBtn = document.getElementById('clearCompletedBtn');
+        const resetListBtn = document.getElementById('resetListBtn');
+        
+        // Modal Elemanları
+        const confirmModal = document.getElementById('confirmModal');
+        const cancelResetBtn = document.getElementById('cancelResetBtn');
+        const confirmResetBtn = document.getElementById('confirmResetBtn');
+
+        // Uygulama Durumu (State)
+        let items = [];
+
+        /**
+         * Verileri localStorage'dan yükler. Eğer hiç kayıt yoksa başlangıç listesini yükler.
+         */
+        function loadItems() {
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY);
+                if (stored === null) {
+                    // İlk kullanım: Örnek listeyi yükle ve kaydet
+                    items = [...DEFAULT_ITEMS];
+                    saveItems();
+                } else {
+                    items = JSON.parse(stored) || [];
+                }
+            } catch (error) {
+                console.error('Veri yüklenirken hata oluştu:', error);
+                items = [];
+            }
+        }
+
+        /**
+         * Verileri localStorage'a kaydeder.
+         */
+        function saveItems() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            } catch (error) {
+                console.error('Veri kaydedilirken hata oluştu:', error);
+            }
+        }
+
+        /**
+         * Benzersiz ID oluşturucu
+         */
+        function generateId() {
+            return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+        }
+
+        /**
+         * Yeni ürün ekler
+         */
+        function addItem(text) {
+            const trimmed = text.trim();
+            if (!trimmed) return;
+
+            const newItem = {
+                id: generateId(),
+                text: trimmed,
+                completed: false
+            };
+
+            // Yeni eklenen ürünü listenin en üstüne ekle
+            items.unshift(newItem);
+            saveItems();
+            render();
+        }
+
+        /**
+         * Ürünün "alındı" durumunu değiştirir (üstü çizili yapar / geri alır)
+         */
+        function toggleItem(id) {
+            items = items.map(item => 
+                item.id === id ? { ...item, completed: !item.completed } : item
+            );
+            saveItems();
+            render();
+        }
+
+        /**
+         * Tek bir ürünü listeden siler
+         */
+        function deleteItem(id) {
+            items = items.filter(item => item.id !== id);
+            saveItems();
+            render();
+        }
+
+        /**
+         * Sadece alınan (işaretlenmiş) ürünleri siler
+         */
+        function clearCompleted() {
+            items = items.filter(item => !item.completed);
+            saveItems();
+            render();
+        }
+
+        /**
+         * Tüm listeyi sıfırlar
+         */
+        function resetAllItems() {
+            items = [];
+            saveItems();
+            render();
+            closeModal();
+        }
+
+        /**
+         * Listeyi, yandaki Alınanlar panelini ve sayaçları günceller
+         */
+        function render() {
+            const activeItems = items.filter(i => !i.completed);
+            const completedItems = items.filter(i => i.completed);
+
+            // 1. Sol Panel: Alınacaklar (Aktif Liste)
+            shoppingListEl.innerHTML = '';
+
+            if (activeItems.length === 0) {
+                emptyStateEl.classList.remove('hidden');
+                emptyStateEl.classList.add('flex');
+            } else {
+                emptyStateEl.classList.add('hidden');
+                emptyStateEl.classList.remove('flex');
+
+                activeItems.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center justify-between bg-white rounded-2xl border border-gray-200 hover:border-emerald-300 transition-all shadow-sm overflow-hidden';
+
+                    // Dokunma alanı: Hem kutucuğa hem yazıya basınca "Alındı" olur
+                    const toggleArea = document.createElement('button');
+                    toggleArea.type = 'button';
+                    toggleArea.className = 'flex-1 min-w-0 flex items-center gap-2.5 p-3 sm:p-3.5 text-left outline-none';
+                    toggleArea.addEventListener('click', () => toggleItem(item.id));
+
+                    // Yuvarlak Checkbox
+                    const checkbox = document.createElement('span');
+                    checkbox.className = 'checkbox-circle w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center shrink-0';
+
+                    // Ürün Adı
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'item-text text-[14px] sm:text-[15px] font-medium text-gray-800 break-words leading-snug min-w-0';
+                    textSpan.textContent = item.text;
+
+                    toggleArea.appendChild(checkbox);
+                    toggleArea.appendChild(textSpan);
+
+                    // Silme Butonu (X)
+                    const deleteBtn = document.createElement('button');
+                    deleteBtn.type = 'button';
+                    deleteBtn.className = 'p-2.5 sm:p-3 text-gray-400 hover:text-red-500 active:scale-90 transition-all shrink-0';
+                    deleteBtn.setAttribute('aria-label', `${item.text} sil`);
+                    deleteBtn.innerHTML = `
+                        <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                    `;
+                    deleteBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        deleteItem(item.id);
+                    });
+
+                    li.appendChild(toggleArea);
+                    li.appendChild(deleteBtn);
+                    shoppingListEl.appendChild(li);
+                });
+            }
+
+            // 2. Sağ Panel: Alınanlar (Kompakt Panel)
+            completedListEl.innerHTML = '';
+
+            if (completedItems.length === 0) {
+                emptyCompletedStateEl.classList.remove('hidden');
+            } else {
+                emptyCompletedStateEl.classList.add('hidden');
+
+                completedItems.forEach(item => {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-center justify-between bg-white/90 rounded-xl border border-emerald-100 shadow-xs overflow-hidden';
+
+                    // Yanlışlıkla dokunulduysa geri almak için
+                    const restoreBtn = document.createElement('button');
+                    restoreBtn.type = 'button';
+                    restoreBtn.className = 'flex-1 min-w-0 flex items-center gap-1.5 p-2 text-left outline-none active:bg-emerald-50 transition-colors';
+                    restoreBtn.setAttribute('title', 'Listeye geri al');
+                    restoreBtn.addEventListener('click', () => toggleItem(item.id));
+
+                    const checkIcon = document.createElement('span');
+                    checkIcon.className = 'w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0';
+                    checkIcon.innerHTML = `<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>`;
+
+                    const textSpan = document.createElement('span');
+                    textSpan.className = 'text-[12px] sm:text-[13px] font-medium text-gray-500 line-through break-words leading-tight min-w-0';
+                    textSpan.textContent = item.text;
+
+                    restoreBtn.appendChild(checkIcon);
+                    restoreBtn.appendChild(textSpan);
+
+                    li.appendChild(restoreBtn);
+                    completedListEl.appendChild(li);
+                });
+            }
+
+            // 3. Sayaç ve Alt Buton Durumlarını Güncelle
+            const totalCount = items.length;
+            const activeCount = activeItems.length;
+            const completedCount = completedItems.length;
+
+            counterBadge.textContent = `${completedCount} / ${totalCount} alındı`;
+            activeCountBadge.textContent = activeCount;
+            completedCountBadge.textContent = completedCount;
+            
+            clearCompletedBtn.disabled = completedCount === 0;
+            resetListBtn.disabled = totalCount === 0;
+        }
+
+        // Modal Kontrolleri
+        function openModal() {
+            confirmModal.classList.remove('hidden');
+        }
+        function closeModal() {
+            confirmModal.classList.add('hidden');
+        }
+
+        // Olay Dinleyicileri (Event Listeners)
+        addItemForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            addItem(itemInput.value);
+            itemInput.value = '';
+            // iPhone klavyesinde hızlı eklemeye devam edebilmek için odaklanma korunur
+            itemInput.focus();
+        });
+
+        clearCompletedBtn.addEventListener('click', clearCompleted);
+        resetListBtn.addEventListener('click', openModal);
+        cancelResetBtn.addEventListener('click', closeModal);
+        confirmResetBtn.addEventListener('click', resetAllItems);
+
+        // Modal dışına tıklanınca kapat
+        confirmModal.addEventListener('click', (e) => {
+            if (e.target === confirmModal) closeModal();
+        });
+
+        // Başlatma
+        window.addEventListener('DOMContentLoaded', () => {
+            loadItems();
+            render();
+        });
+    </script>
+</body>
+</html>
