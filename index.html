@@ -11,6 +11,12 @@
     
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        // Manuel Dark/Light mode geçişi için class stratejisi
+        tailwind.config = {
+            darkMode: 'class'
+        };
+    </script>
     
     <!-- Inter Font -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,8 +42,15 @@
         }
 
         /* iOS otomatik yakınlaştırmayı (auto-zoom) önlemek için input 16px */
-        input[type="text"] {
+        input[type="text"],
+        input[type="number"] {
             font-size: 16px;
+        }
+        /* Sayı inputundaki okları gizle */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
         }
 
         /* Alınan öğe animasyon ve çizgi geçişi */
@@ -66,22 +79,34 @@
         }
     </style>
 </head>
-<body class="text-gray-800 antialiased selection:bg-emerald-100">
+<body class="text-gray-800 dark:text-slate-100 dark:bg-slate-950 antialiased selection:bg-emerald-100 dark:selection:bg-emerald-900 transition-colors duration-200">
 
     <!-- Ana Uygulama Konteyneri -->
-    <div class="max-w-2xl mx-auto min-h-screen flex flex-col bg-gray-50 shadow-sm relative">
+    <div class="max-w-2xl mx-auto min-h-screen flex flex-col bg-gray-50 dark:bg-slate-950 shadow-sm relative transition-colors duration-200">
         
         <!-- Üst Başlık ve Ekleme Alanı (Sticky) -->
-        <header class="sticky top-0 z-20 bg-white/95 backdrop-blur-md border-b border-gray-200 px-3 sm:px-4 pt-safe pb-3 shadow-sm">
+        <header class="sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-gray-200 dark:border-slate-800 px-3 sm:px-4 pt-safe pb-3 shadow-sm transition-colors duration-200">
             <div class="flex items-center justify-between mb-3 pt-1">
                 <div class="flex items-center gap-2">
                     <span class="text-2xl" role="img" aria-label="Pazar Sepeti">🛒</span>
-                    <h1 class="text-xl font-bold tracking-tight text-gray-900">Pazar Listesi</h1>
+                    <h1 class="text-xl font-bold tracking-tight text-gray-900 dark:text-white">Pazar Listesi</h1>
                 </div>
-                <!-- Sayaç -->
-                <span id="counterBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    0 / 0 alındı
-                </span>
+                <div class="flex items-center gap-2">
+                    <!-- Dark / Light Mode Butonu -->
+                    <button
+                        id="themeToggleBtn"
+                        type="button"
+                        class="w-8 h-8 rounded-full flex items-center justify-center bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-amber-300 border border-gray-200 dark:border-slate-700 hover:bg-gray-200 dark:hover:bg-slate-700 active:scale-90 transition-all"
+                        aria-label="Tema Değiştir"
+                        title="Gece / Gündüz Modu"
+                    >
+                        <span id="themeIcon" class="text-sm leading-none">🌙</span>
+                    </button>
+                    <!-- Sayaç -->
+                    <span id="counterBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                        0 / 0 alındı
+                    </span>
+                </div>
             </div>
 
             <!-- Ürün Ekleme Formu -->
@@ -91,7 +116,7 @@
                     id="itemInput" 
                     placeholder="Ne alınacak? (Örn: 2 kg elma)" 
                     autocomplete="off"
-                    class="flex-1 min-w-0 bg-gray-100 text-gray-900 placeholder-gray-400 border border-transparent focus:border-emerald-500 focus:bg-white rounded-xl px-3.5 sm:px-4 py-3 outline-none transition-all shadow-inner"
+                    class="flex-1 min-w-0 bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-slate-400 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl px-3.5 sm:px-4 py-3 outline-none transition-all shadow-inner"
                 >
                 <button 
                     type="submit" 
@@ -104,14 +129,14 @@
         </header>
 
         <!-- Liste Alanı: Yan Yana İki Panel (Mobil dahil %62 / %38, Tablet/Masaüstü %65 / %35) -->
-        <main class="flex-1 px-2.5 sm:px-4 py-3 pb-28 overflow-x-hidden">
+        <main class="flex-1 px-2.5 sm:px-4 py-3 pb-40 overflow-x-hidden">
             <div class="grid grid-cols-[62fr_38fr] sm:grid-cols-[65fr_35fr] gap-2 sm:gap-3 items-start">
                 
                 <!-- Sol Panel: Alınacaklar (Aktif Liste) -->
                 <section class="min-w-0">
                     <div class="flex items-center justify-between mb-2 px-1">
-                        <h2 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-500">Alınacaklar</h2>
-                        <span id="activeCountBadge" class="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-200 text-gray-700">0</span>
+                        <h2 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-slate-400">Alınacaklar</h2>
+                        <span id="activeCountBadge" class="text-[10px] sm:text-[11px] font-semibold px-1.5 py-0.5 rounded-full bg-gray-200 dark:bg-slate-800 text-gray-700 dark:text-slate-300">0</span>
                     </div>
 
                     <!-- Aktif Ürünler Listesi -->
@@ -120,22 +145,22 @@
                     </ul>
 
                     <!-- Boş Aktif Liste Durumu -->
-                    <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-8 px-2 bg-white rounded-2xl border border-dashed border-gray-200">
-                        <div class="w-10 h-10 bg-emerald-50 text-emerald-500 rounded-full flex items-center justify-center mb-2 text-xl">
+                    <div id="emptyState" class="hidden flex-col items-center justify-center text-center py-8 px-2 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-gray-200 dark:border-slate-700">
+                        <div class="w-10 h-10 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-500 rounded-full flex items-center justify-center mb-2 text-xl">
                             🧺
                         </div>
-                        <p class="text-xs sm:text-sm font-semibold text-gray-700 mb-0.5">Liste boş</p>
-                        <p class="text-[11px] text-gray-400 leading-snug">
+                        <p class="text-xs sm:text-sm font-semibold text-gray-700 dark:text-slate-200 mb-0.5">Liste boş</p>
+                        <p class="text-[11px] text-gray-400 dark:text-slate-500 leading-snug">
                             Yukarıdan ürün ekleyebilirsin.
                         </p>
                     </div>
                 </section>
 
                 <!-- Sağ Panel: Alınanlar (Kompakt Özet) -->
-                <aside class="min-w-0 bg-emerald-50/70 border border-emerald-200/70 rounded-2xl p-2 sm:p-3 sticky top-[116px]">
+                <aside class="min-w-0 bg-emerald-50/70 dark:bg-emerald-950/25 border border-emerald-200/70 dark:border-emerald-900/60 rounded-2xl p-2 sm:p-3 sticky top-[116px]">
                     <div class="flex items-center justify-between mb-2 px-0.5">
-                        <h2 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-800 truncate">Alınanlar</h2>
-                        <span id="completedCountBadge" class="text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-200/80 text-emerald-900 shrink-0">0</span>
+                        <h2 class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 truncate">Alınanlar</h2>
+                        <span id="completedCountBadge" class="text-[10px] sm:text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-200/80 dark:bg-emerald-900/80 text-emerald-900 dark:text-emerald-200 shrink-0">0</span>
                     </div>
 
                     <!-- Alınan Ürünler Listesi -->
@@ -145,7 +170,7 @@
 
                     <!-- Boş Alınanlar Durumu -->
                     <div id="emptyCompletedState" class="text-center py-6 px-1">
-                        <p class="text-[11px] text-emerald-700/70 leading-snug">
+                        <p class="text-[11px] text-emerald-700/70 dark:text-emerald-400/70 leading-snug">
                             Henüz alınan ürün yok.
                         </p>
                     </div>
@@ -155,19 +180,25 @@
         </main>
 
         <!-- Alt Yönetim Çubuğu (Sticky Footer) -->
-        <footer class="fixed bottom-0 left-0 right-0 z-20 max-w-2xl mx-auto bg-white/95 backdrop-blur-md border-t border-gray-200 px-3 sm:px-4 pt-3 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.03)]">
+        <footer class="fixed bottom-0 left-0 right-0 z-20 max-w-2xl mx-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-gray-200 dark:border-slate-800 px-3 sm:px-4 pt-2.5 pb-safe shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.03)] transition-colors duration-200">
+            <!-- Toplam Tutar Bandı -->
+            <div class="flex items-center justify-between mb-2.5 px-3 py-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/80 dark:border-emerald-900/70">
+                <span class="text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-300">Toplam Harcama</span>
+                <span id="totalPriceBadge" class="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-200">0 ₺</span>
+            </div>
+
             <div class="grid grid-cols-2 gap-2.5 sm:gap-3">
                 <button
                     id="clearCompletedBtn"
                     type="button"
-                    class="py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
+                    class="py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
                 >
                     Alınanları Sil
                 </button>
                 <button
                     id="resetListBtn"
                     type="button"
-                    class="py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
+                    class="py-3 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border border-red-200 dark:border-red-900/70 hover:bg-red-100 dark:hover:bg-red-900/50 active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
                 >
                     Listeyi Sıfırla
                 </button>
@@ -175,18 +206,62 @@
         </footer>
     </div>
 
+    <!-- Fiyat Girme Banner / Modal -->
+    <div id="priceModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xs w-full p-5 shadow-2xl border border-gray-100 dark:border-slate-700 transform transition-all mb-2 sm:mb-0">
+            <div class="flex items-center justify-between mb-1">
+                <h3 id="priceModalTitle" class="text-base font-bold text-gray-900 dark:text-white truncate pr-2">Ürün</h3>
+                <button id="closePriceModalBtn" type="button" class="text-gray-400 hover:text-gray-600 dark:hover:text-slate-200 p-1" aria-label="Kapat">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-slate-400 mb-3">Kaç lira tuttu? (Enter ile direkt ekle)</p>
+            <form id="priceForm">
+                <div class="relative mb-4">
+                    <input
+                        id="priceInput"
+                        type="number"
+                        inputmode="decimal"
+                        step="0.01"
+                        min="0"
+                        placeholder="0"
+                        class="w-full bg-gray-100 dark:bg-slate-800 text-gray-900 dark:text-white text-lg font-bold border border-gray-200 dark:border-slate-700 focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 rounded-xl pl-4 pr-10 py-3 outline-none transition-all"
+                    >
+                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-base font-bold text-gray-400 dark:text-slate-400">₺</span>
+                </div>
+                <div class="flex gap-2">
+                    <button
+                        id="skipPriceBtn"
+                        type="button"
+                        class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-300 hover:bg-gray-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
+                    >
+                        Fiyatsız Geç
+                    </button>
+                    <button
+                        type="submit"
+                        class="flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 active:scale-95 transition-all shadow-sm"
+                    >
+                        Alındı ✓
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Özel Onay Penceresi (Modal) - alert/confirm yerine -->
     <div id="confirmModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm transition-opacity">
-        <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl border border-gray-100 transform transition-all">
-            <h3 class="text-lg font-bold text-gray-900 mb-2">Listeyi Sıfırla</h3>
-            <p class="text-sm text-gray-600 mb-5 leading-relaxed">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-xs w-full p-5 shadow-xl border border-gray-100 dark:border-slate-700 transform transition-all">
+            <h3 class="text-lg font-bold text-gray-900 dark:text-white mb-2">Listeyi Sıfırla</h3>
+            <p class="text-sm text-gray-600 dark:text-slate-300 mb-5 leading-relaxed">
                 Listedeki tüm ürünleri silmek istediğine emin misin? Bu işlem geri alınamaz.
             </p>
             <div class="flex gap-2.5">
                 <button 
                     id="cancelResetBtn" 
                     type="button"
-                    class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold bg-gray-100 text-gray-700 hover:bg-gray-200 active:scale-95 transition-all"
+                    class="flex-1 py-2.5 px-4 rounded-xl text-sm font-semibold bg-gray-100 dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-slate-700 active:scale-95 transition-all"
                 >
                     Vazgeç
                 </button>
@@ -206,15 +281,18 @@
          * Pazar Listesi Uygulaması
          * Veriler tarayıcının localStorage alanında saklanır.
          */
-        const STORAGE_KEY = 'pazar_listesi_items_v1';
+        const STORAGE_KEY = 'pazar_listesi_items_v2';
+        const THEME_KEY = 'pazar_listesi_theme_v1';
 
-        // Uygulama ilk kez açıldığında gösterilecek örnek başlangıç listesi
+        // Uygulama ilk kez açıldığında gösterilecek sabit başlangıç listesi
         const DEFAULT_ITEMS = [
-            { id: '1', text: 'Domates', completed: false },
-            { id: '2', text: 'Patates', completed: false },
-            { id: '3', text: 'Soğan', completed: false },
-            { id: '4', text: 'Süt', completed: false },
-            { id: '5', text: 'Yumurta', completed: false }
+            { id: '1', text: 'Yumurta', completed: false, price: null },
+            { id: '2', text: 'Zeytin', completed: false, price: null },
+            { id: '3', text: 'Patates', completed: false, price: null },
+            { id: '4', text: 'Soğan', completed: false, price: null },
+            { id: '5', text: 'Domates', completed: false, price: null },
+            { id: '6', text: 'Salata', completed: false, price: null },
+            { id: '7', text: 'Yeşillik', completed: false, price: null }
         ];
 
         // DOM Elemanları
@@ -227,8 +305,19 @@
         const counterBadge = document.getElementById('counterBadge');
         const activeCountBadge = document.getElementById('activeCountBadge');
         const completedCountBadge = document.getElementById('completedCountBadge');
+        const totalPriceBadge = document.getElementById('totalPriceBadge');
         const clearCompletedBtn = document.getElementById('clearCompletedBtn');
         const resetListBtn = document.getElementById('resetListBtn');
+        const themeToggleBtn = document.getElementById('themeToggleBtn');
+        const themeIcon = document.getElementById('themeIcon');
+
+        // Fiyat Modal Elemanları
+        const priceModal = document.getElementById('priceModal');
+        const priceModalTitle = document.getElementById('priceModalTitle');
+        const priceForm = document.getElementById('priceForm');
+        const priceInput = document.getElementById('priceInput');
+        const skipPriceBtn = document.getElementById('skipPriceBtn');
+        const closePriceModalBtn = document.getElementById('closePriceModalBtn');
         
         // Modal Elemanları
         const confirmModal = document.getElementById('confirmModal');
@@ -237,6 +326,35 @@
 
         // Uygulama Durumu (State)
         let items = [];
+        let pendingItemId = null;
+
+        /**
+         * Fiyatı okunaklı Türk Lirası formatına çevirir (örn: 100 ₺, 45,5 ₺)
+         */
+        function formatPrice(value) {
+            const num = Number(value);
+            if (!Number.isFinite(num) || num <= 0) return '0 ₺';
+            return num.toLocaleString('tr-TR', { maximumFractionDigits: 2 }) + ' ₺';
+        }
+
+        /**
+         * Kaydedilen temayı (dark / light) uygular
+         */
+        function initTheme() {
+            const saved = localStorage.getItem(THEME_KEY);
+            const isDark = saved === 'dark';
+            document.documentElement.classList.toggle('dark', isDark);
+            themeIcon.textContent = isDark ? '☀️' : '🌙';
+        }
+
+        /**
+         * Dark / Light mode geçişi
+         */
+        function toggleTheme() {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem(THEME_KEY, isDark ? 'dark' : 'light');
+            themeIcon.textContent = isDark ? '☀️' : '🌙';
+        }
 
         /**
          * Verileri localStorage'dan yükler. Eğer hiç kayıt yoksa başlangıç listesini yükler.
@@ -285,7 +403,8 @@
             const newItem = {
                 id: generateId(),
                 text: trimmed,
-                completed: false
+                completed: false,
+                price: null
             };
 
             // Yeni eklenen ürünü listenin en üstüne ekle
@@ -295,14 +414,59 @@
         }
 
         /**
-         * Ürünün "alındı" durumunu değiştirir (üstü çizili yapar / geri alır)
+         * Fiyat banner'ını açar
          */
-        function toggleItem(id) {
-            items = items.map(item => 
-                item.id === id ? { ...item, completed: !item.completed } : item
+        function openPriceModal(item) {
+            pendingItemId = item.id;
+            priceModalTitle.textContent = item.text;
+            priceInput.value = '';
+            priceModal.classList.remove('hidden');
+            // Klavyenin hemen açılması için kısa gecikmeyle odaklan
+            setTimeout(() => priceInput.focus(), 50);
+        }
+
+        /**
+         * Fiyat banner'ını kapatır
+         */
+        function closePriceModal() {
+            pendingItemId = null;
+            priceModal.classList.add('hidden');
+            priceInput.blur();
+        }
+
+        /**
+         * Ürünü fiyatıyla birlikte "Alındı" olarak işaretler
+         */
+        function completeItemWithPrice(id, rawPrice) {
+            const parsed = parseFloat(String(rawPrice).replace(',', '.'));
+            const price = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+
+            items = items.map(item =>
+                item.id === id ? { ...item, completed: true, price } : item
             );
             saveItems();
             render();
+            closePriceModal();
+        }
+
+        /**
+         * Ürünün "alındı" durumunu değiştirir (üstü çizili yapar / geri alır)
+         */
+        function toggleItem(id) {
+            const target = items.find(i => i.id === id);
+            if (!target) return;
+
+            if (!target.completed) {
+                // Aktif ürünü işaretlerken direkt fiyat banner'ını aç
+                openPriceModal(target);
+            } else {
+                // Alınanlardan geri al
+                items = items.map(item =>
+                    item.id === id ? { ...item, completed: false, price: null } : item
+                );
+                saveItems();
+                render();
+            }
         }
 
         /**
@@ -352,9 +516,9 @@
 
                 activeItems.forEach(item => {
                     const li = document.createElement('li');
-                    li.className = 'flex items-center justify-between bg-white rounded-2xl border border-gray-200 hover:border-emerald-300 transition-all shadow-sm overflow-hidden';
+                    li.className = 'flex items-center justify-between bg-white dark:bg-slate-900 rounded-2xl border border-gray-200 dark:border-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 transition-all shadow-sm overflow-hidden';
 
-                    // Dokunma alanı: Hem kutucuğa hem yazıya basınca "Alındı" olur
+                    // Dokunma alanı: Hem kutucuğa hem yazıya basınca "Alındı" fiyat banner'ı açılır
                     const toggleArea = document.createElement('button');
                     toggleArea.type = 'button';
                     toggleArea.className = 'flex-1 min-w-0 flex items-center gap-2.5 p-3 sm:p-3.5 text-left outline-none';
@@ -362,11 +526,11 @@
 
                     // Yuvarlak Checkbox
                     const checkbox = document.createElement('span');
-                    checkbox.className = 'checkbox-circle w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-gray-300 bg-white flex items-center justify-center shrink-0';
+                    checkbox.className = 'checkbox-circle w-5 h-5 sm:w-6 sm:h-6 rounded-full border-2 border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-800 flex items-center justify-center shrink-0';
 
                     // Ürün Adı
                     const textSpan = document.createElement('span');
-                    textSpan.className = 'item-text text-[14px] sm:text-[15px] font-medium text-gray-800 break-words leading-snug min-w-0';
+                    textSpan.className = 'item-text text-[14px] sm:text-[15px] font-medium text-gray-800 dark:text-slate-100 break-words leading-snug min-w-0';
                     textSpan.textContent = item.text;
 
                     toggleArea.appendChild(checkbox);
@@ -375,7 +539,7 @@
                     // Silme Butonu (X)
                     const deleteBtn = document.createElement('button');
                     deleteBtn.type = 'button';
-                    deleteBtn.className = 'p-2.5 sm:p-3 text-gray-400 hover:text-red-500 active:scale-90 transition-all shrink-0';
+                    deleteBtn.className = 'p-2.5 sm:p-3 text-gray-400 dark:text-slate-500 hover:text-red-500 active:scale-90 transition-all shrink-0';
                     deleteBtn.setAttribute('aria-label', `${item.text} sil`);
                     deleteBtn.innerHTML = `
                         <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -403,12 +567,12 @@
 
                 completedItems.forEach(item => {
                     const li = document.createElement('li');
-                    li.className = 'flex items-center justify-between bg-white/90 rounded-xl border border-emerald-100 shadow-xs overflow-hidden';
+                    li.className = 'flex items-center justify-between bg-white/90 dark:bg-slate-900/90 rounded-xl border border-emerald-100 dark:border-emerald-900/60 shadow-xs overflow-hidden';
 
                     // Yanlışlıkla dokunulduysa geri almak için
                     const restoreBtn = document.createElement('button');
                     restoreBtn.type = 'button';
-                    restoreBtn.className = 'flex-1 min-w-0 flex items-center gap-1.5 p-2 text-left outline-none active:bg-emerald-50 transition-colors';
+                    restoreBtn.className = 'flex-1 min-w-0 flex items-center gap-1.5 p-2 text-left outline-none active:bg-emerald-50 dark:active:bg-emerald-950/50 transition-colors';
                     restoreBtn.setAttribute('title', 'Listeye geri al');
                     restoreBtn.addEventListener('click', () => toggleItem(item.id));
 
@@ -416,26 +580,39 @@
                     checkIcon.className = 'w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0';
                     checkIcon.innerHTML = `<svg class="w-2.5 h-2.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>`;
 
+                    const infoWrap = document.createElement('div');
+                    infoWrap.className = 'min-w-0 flex-1';
+
                     const textSpan = document.createElement('span');
-                    textSpan.className = 'text-[12px] sm:text-[13px] font-medium text-gray-500 line-through break-words leading-tight min-w-0';
+                    textSpan.className = 'block text-[12px] sm:text-[13px] font-medium text-gray-500 dark:text-slate-400 line-through break-words leading-tight';
                     textSpan.textContent = item.text;
+                    infoWrap.appendChild(textSpan);
+
+                    if (item.price && item.price > 0) {
+                        const priceSpan = document.createElement('span');
+                        priceSpan.className = 'block text-[11px] font-bold text-emerald-700 dark:text-emerald-300 mt-0.5';
+                        priceSpan.textContent = formatPrice(item.price);
+                        infoWrap.appendChild(priceSpan);
+                    }
 
                     restoreBtn.appendChild(checkIcon);
-                    restoreBtn.appendChild(textSpan);
+                    restoreBtn.appendChild(infoWrap);
 
                     li.appendChild(restoreBtn);
                     completedListEl.appendChild(li);
                 });
             }
 
-            // 3. Sayaç ve Alt Buton Durumlarını Güncelle
+            // 3. Sayaç, Toplam Fiyat ve Alt Buton Durumlarını Güncelle
             const totalCount = items.length;
             const activeCount = activeItems.length;
             const completedCount = completedItems.length;
+            const totalSpent = completedItems.reduce((sum, item) => sum + (Number(item.price) || 0), 0);
 
             counterBadge.textContent = `${completedCount} / ${totalCount} alındı`;
             activeCountBadge.textContent = activeCount;
             completedCountBadge.textContent = completedCount;
+            totalPriceBadge.textContent = formatPrice(totalSpent);
             
             clearCompletedBtn.disabled = completedCount === 0;
             resetListBtn.disabled = totalCount === 0;
@@ -450,12 +627,31 @@
         }
 
         // Olay Dinleyicileri (Event Listeners)
+        themeToggleBtn.addEventListener('click', toggleTheme);
+
         addItemForm.addEventListener('submit', (e) => {
             e.preventDefault();
             addItem(itemInput.value);
             itemInput.value = '';
             // iPhone klavyesinde hızlı eklemeye devam edebilmek için odaklanma korunur
             itemInput.focus();
+        });
+
+        // Fiyat Modal Olayları
+        priceForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (pendingItemId) {
+                completeItemWithPrice(pendingItemId, priceInput.value);
+            }
+        });
+        skipPriceBtn.addEventListener('click', () => {
+            if (pendingItemId) {
+                completeItemWithPrice(pendingItemId, null);
+            }
+        });
+        closePriceModalBtn.addEventListener('click', closePriceModal);
+        priceModal.addEventListener('click', (e) => {
+            if (e.target === priceModal) closePriceModal();
         });
 
         clearCompletedBtn.addEventListener('click', clearCompleted);
@@ -470,6 +666,7 @@
 
         // Başlatma
         window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
             loadItems();
             render();
         });
